@@ -100,7 +100,9 @@ function isSuperAdmin(admin) {
 
 function buildAdminBootstrap(admin) {
   const corpus = db
-    .prepare('SELECT id, sort_order AS "order", category, text FROM corpus_sentences ORDER BY sort_order ASC')
+    .prepare(
+      'SELECT id, sort_order AS "order", category, text, meaning FROM corpus_sentences ORDER BY sort_order ASC'
+    )
     .all();
 
   const allowedRegions = admin.regions;
@@ -500,7 +502,9 @@ app.get('/api/collector/:token/bootstrap', (req, res) => {
   }
 
   const corpus = db
-    .prepare('SELECT id, sort_order AS "order", category, text FROM corpus_sentences ORDER BY sort_order ASC')
+    .prepare(
+      'SELECT id, sort_order AS "order", category, text, meaning FROM corpus_sentences ORDER BY sort_order ASC'
+    )
     .all();
   const recordings = db
     .prepare('SELECT * FROM recordings WHERE collector_id = ? ORDER BY updated_at DESC')

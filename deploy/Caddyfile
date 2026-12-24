@@ -1,0 +1,9 @@
+# 把下面的 your-domain.com 替换为你自己的域名（需先将域名 A 记录解析到服务器公网 IP）
+# Caddy 会自动申请并续期免费 Let's Encrypt HTTPS 证书，同时天然支持 SSE 实时同步和大文件上传
+your-domain.com {
+    encode zstd gzip
+
+    reverse_proxy 127.0.0.1:3001 {
+        flush_interval -1
+    }
+}

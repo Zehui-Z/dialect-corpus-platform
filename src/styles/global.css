@@ -569,12 +569,31 @@ textarea:focus-visible {
   z-index: 1;
   margin: 0;
   max-width: 920px;
-  font-size: clamp(34px, 4.8vw, 72px);
+  font-size: clamp(34px, 4.8vw, 68px);
   font-weight: 550;
   line-height: 1.32;
   letter-spacing: -0.02em;
   color: var(--text-strong);
   text-wrap: balance;
+}
+
+.prompt-title.long {
+  font-size: clamp(28px, 3.6vw, 52px);
+  line-height: 1.38;
+}
+
+.meaning-hint {
+  position: relative;
+  z-index: 1;
+  margin-top: 14px;
+  max-width: 720px;
+  padding: 8px 18px;
+  border-radius: 16px;
+  background: rgba(242, 242, 248, 0.85);
+  border: 1px solid var(--border);
+  font-size: 17px;
+  color: var(--text-dim);
+  line-height: 1.5;
 }
 
 .prompt-line {
@@ -2236,6 +2255,14 @@ textarea:focus-visible {
   .prompt-title {
     font-size: clamp(30px, 8.6vw, 42px);
     line-height: 1.35;
+  }
+  .prompt-title.long {
+    font-size: clamp(24px, 6.8vw, 34px);
+    line-height: 1.4;
+  }
+  .meaning-hint {
+    font-size: 15.5px;
+    padding: 7px 14px;
   }
   .studio-subhint {
     font-size: 16.5px;

@@ -221,7 +221,11 @@ export const CollectorStudio: React.FC<CollectorStudioProps> = ({
     simulatedModeRef.current = false;
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setMicError('当前环境不支持麦克风录音（手机非 HTTPS 访问会受浏览器限制），可使用下方「模拟录音体验」测试上传同步。');
+      setMicError(
+        import.meta.env.DEV
+          ? '当前环境不支持麦克风录音（手机非 HTTPS 访问会受浏览器限制），开发环境可用下方「模拟录音体验」测试。'
+          : '当前浏览器无法调用麦克风，请确认网址为 https:// 开头，或改用系统自带浏览器（Safari / Chrome）打开。'
+      );
       return;
     }
 
@@ -285,7 +289,11 @@ export const CollectorStudio: React.FC<CollectorStudioProps> = ({
         setElapsedSec((performance.now() - startTimeRef.current) / 1000);
       }, 100);
     } catch {
-      setMicError('未获取到麦克风权限（请允许浏览器使用麦克风，或点击「模拟录音体验」测试上传）。');
+      setMicError(
+        import.meta.env.DEV
+          ? '未获取到麦克风权限（请允许浏览器使用麦克风，或点击「模拟录音体验」测试上传）。'
+          : '请点击浏览器提示中的「允许」打开麦克风权限，然后重新点击话筒按钮开始录音。'
+      );
     }
   }, [cleanupRecordingHandles, currentSentence, finalizeAndAutoSave, phase, stopPlayback]);
 
@@ -462,13 +470,22 @@ export const CollectorStudio: React.FC<CollectorStudioProps> = ({
 
               <div className="hero-stage">
                 <div className={`halo${phase === 'recording' || isPlayingBack ? ' active-pulse' : ''}`} />
-                <h1 className="prompt-title" key={currentSentence.id}>
+                <h1
+                  className={`prompt-title${currentSentence.text.length > 22 ? ' long' : ''}`}
+                  key={currentSentence.id}
+                >
                   {promptLines.map((line, i) => (
                     <span className="prompt-line" key={i}>
                       <span className="prompt-line-inner">{line}</span>
                     </span>
                   ))}
                 </h1>
+
+                {currentSentence.meaning && (
+                  <div className="meaning-hint">
+                    <span>普通话意思：{currentSentence.meaning}</span>
+                  </div>
+                )}
 
                 {isRedo &&
                   existingRecord &&
@@ -568,15 +585,17 @@ export const CollectorStudio: React.FC<CollectorStudioProps> = ({
                 </div>
 
                 {micError && (
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, maxWidth: 460 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, maxWidth: 480 }}>
                     <div className="form-error" style={{ margin: 0 }}>{micError}</div>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={startSimulatedRecording}
-                    >
-                      使用模拟录音体验
-                    </button>
+                    {import.meta.env.DEV && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={startSimulatedRecording}
+                      >
+                        使用模拟录音体验（仅本地开发可见）
+                      </button>
+                    )}
                   </div>
                 )}
 

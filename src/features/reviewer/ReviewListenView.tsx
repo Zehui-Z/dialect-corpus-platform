@@ -169,7 +169,10 @@ export const ReviewListenView: React.FC<ReviewListenViewProps> = ({
 
       <div className="hero-stage listen-stage">
         <div className={`halo${isPlaying ? ' active-pulse' : ''}`} />
-        <h1 className="prompt-title" key={`${recording.id}-${recording.updatedAt}`}>
+        <h1
+          className={`prompt-title${recording.sentenceText.length > 22 ? ' long' : ''}`}
+          key={`${recording.id}-${recording.updatedAt}`}
+        >
           {lines.map((line, i) => (
             <span className="prompt-line" key={i}>
               <span className="prompt-line-inner">{line}</span>

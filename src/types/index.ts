@@ -55,6 +55,7 @@ export interface CorpusSentence {
   order: number;
   text: string;
   category: string;
+  meaning?: string | null;
 }
 
 export interface RecordingItem {
