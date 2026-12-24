@@ -478,6 +478,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       if (editingAdmin) {
         await onUpdateAdmin({
           id: editingAdmin.id,
+          phone: admPhone,
           name: admName,
           regions: admRegions,
         });
@@ -914,7 +915,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   setMemberKeyword('');
                 }}
               >
-                录制人链接 ({collectors.length})
+                录制人 ({collectors.length})
               </button>
               <button
                 type="button"
@@ -926,35 +927,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   setMemberKeyword('');
                 }}
               >
-                管理员账号 ({admins.length})
+                管理员 ({admins.length})
               </button>
             </div>
-
-            <div className="toolbar-actions">
-              {membersSubTab === 'collectors' ? (
-                <button type="button" className="btn btn-dark" onClick={openCreateCollectorModal}>
-                  <LinkIcon size={15} />
-                  生成录制链接
-                </button>
-              ) : (
-                <button type="button" className="btn btn-dark" onClick={openCreateAdminModal}>
-                  <PlusIcon />
-                  添加管理员
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="notice-bar">
-            {membersSubTab === 'collectors' ? (
-              <span>
-                填写录制人名称与方言片区即可生成专属录制链接，发给录制人后无需注册登录、点开即录；录完的音频实时同步到「音频审核」。
-              </span>
-            ) : (
-              <span>
-                管理员使用手机号 + 验证码登录后台；添加其他管理员时需指定其负责的方言片区，登录后仅查看与审核所负责片区的音频。
-              </span>
-            )}
           </div>
 
           <div className="filters-bar">
@@ -967,6 +942,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               value={memberKeyword}
               onChange={(e) => setMemberKeyword(e.target.value)}
             />
+            {membersSubTab === 'collectors' ? (
+              <button
+                type="button"
+                className="btn btn-dark"
+                onClick={openCreateCollectorModal}
+              >
+                <LinkIcon size={16} />
+                生成录制链接
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-dark"
+                onClick={openCreateAdminModal}
+              >
+                <PlusIcon />
+                添加管理员
+              </button>
+            )}
           </div>
 
           {membersSubTab === 'collectors' ? (
@@ -979,7 +973,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               {filteredMembersCollectors.length === 0 ? (
-                <div className="empty-state">暂无录制人链接，点击右上角「生成录制链接」创建。</div>
+                <div className="empty-state">暂无录制人，点击上方「生成录制链接」创建。</div>
               ) : (
                 filteredMembersCollectors.map((item) => {
                   const col = item.collector;
@@ -1271,17 +1265,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
           <div className="form-group">
             <label className="form-label" htmlFor="adm-phone">
-              登录手机号（用于短信验证码登录管理端）
+              登录手机号
             </label>
             <input
               id="adm-phone"
-              type="tel"
+              type="text"
               className="input input-full"
               inputMode="numeric"
               maxLength={11}
               placeholder="请输入 11 位手机号"
               value={admPhone}
-              disabled={Boolean(editingAdmin)}
               onChange={(e) => {
                 setAdmPhone(e.target.value.replace(/\D/g, ''));
                 setAdmError(null);

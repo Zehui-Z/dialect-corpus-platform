@@ -114,6 +114,7 @@ export interface CreateAdminInput {
 
 export interface UpdateAdminInput {
   id: string;
+  phone?: string;
   name?: string;
   regions?: RegionId[];
   status?: AccountStatus;

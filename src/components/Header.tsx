@@ -9,7 +9,7 @@ export interface NavTabItem {
 
 interface HeaderProps {
   identityBadge: string;
-  identityName: string;
+  identityName?: string;
   tabs: NavTabItem[];
   activeTab: string;
   onTabChange: (id: string) => void;
@@ -61,9 +61,9 @@ export const Header: React.FC<HeaderProps> = ({
           </span>
         )}
 
-        <div className="user-chip static" title={identityName}>
+        <div className="user-chip static" title={identityName || identityBadge}>
           <span className="user-chip-role">{identityBadge}</span>
-          <span className="user-chip-meta">{identityName}</span>
+          {identityName && <span className="user-chip-meta">{identityName}</span>}
         </div>
 
         {onLogout && (

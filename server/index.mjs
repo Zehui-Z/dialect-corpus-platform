@@ -436,10 +436,20 @@ app.patch('/api/admin/admins/:id', requireAdmin, (req, res) => {
     return res.status(403).json({ error: '无权管理权限高于或超出自己片区的管理员' });
   }
 
+  const nextPhone = req.body?.phone !== undefined ? String(req.body.phone).trim() : target.phone;
   const nextName = req.body?.name !== undefined ? String(req.body.name).trim() || target.name : target.name;
   const nextRegions = req.body?.regions !== undefined ? normalizeRegions(req.body.regions) : target.regions;
   const nextStatus = req.body?.status !== undefined ? String(req.body.status).trim() : target.status;
 
+  if (!/^1\d{10}$/.test(nextPhone)) {
+    return res.status(400).json({ error: '请输入正确的 11 位手机号' });
+  }
+  if (nextPhone !== target.phone) {
+    const dup = db.prepare('SELECT id FROM admins WHERE phone = ? AND id != ?').get(nextPhone, target.id);
+    if (dup) {
+      return res.status(409).json({ error: '该手机号已被其他管理员使用' });
+    }
+  }
   if (nextRegions.length === 0) {
     return res.status(400).json({ error: '请至少保留一个负责片区' });
   }
@@ -450,7 +460,8 @@ app.patch('/api/admin/admins/:id', requireAdmin, (req, res) => {
     return res.status(400).json({ error: '不能停用当前正在登录的管理员账号' });
   }
 
-  db.prepare('UPDATE admins SET name = ?, regions_json = ?, status = ? WHERE id = ?').run(
+  db.prepare('UPDATE admins SET phone = ?, name = ?, regions_json = ?, status = ? WHERE id = ?').run(
+    nextPhone,
     nextName,
     JSON.stringify(nextRegions),
     nextStatus,

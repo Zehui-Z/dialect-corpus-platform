@@ -163,8 +163,7 @@ const CollectorApp: React.FC<{ token: string; onNotify: (msg: string) => void }>
   return (
     <>
       <Header
-        identityBadge={REGION_MAP[collector.region].name}
-        identityName={collector.name}
+        identityBadge={`${REGION_MAP[collector.region].name}方言`}
         tabs={tabs}
         activeTab={activeTab}
         onTabChange={(id) => setActiveTab(id as 'studio' | 'history')}

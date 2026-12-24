@@ -628,9 +628,7 @@ export const CollectorStudio: React.FC<CollectorStudioProps> = ({
       </main>
 
       <footer className="bottom-footer">
-        <div>
-          录制人：{collector.name}（{regionName}）
-        </div>
+        <div>方言片区：{regionName}</div>
         <div className="footer-center">已录制 {completedCount} 条</div>
         <div className="footer-right">累计 {formatTime(totalDurationSec)}</div>
       </footer>
