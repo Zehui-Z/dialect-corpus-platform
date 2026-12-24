@@ -6,7 +6,6 @@ import { PauseIcon, PlayIcon, RotateCcwIcon } from '../../components/Icons';
 
 interface CollectorHistoryProps {
   collector: CollectorProfile;
-  corpusCount: number;
   recordings: RecordingItem[];
   onReRecord: (sentenceId: string) => void;
   onContinueCollect: () => void;
@@ -21,7 +20,6 @@ const STATUS_META: Record<RecordingStatus, { label: string; className: string }>
 
 export const CollectorHistory: React.FC<CollectorHistoryProps> = ({
   collector,
-  corpusCount,
   recordings,
   onReRecord,
   onContinueCollect,
@@ -92,9 +90,7 @@ export const CollectorHistory: React.FC<CollectorHistoryProps> = ({
       <div className="page-head">
         <h1 className="page-title">
           <span>我的录音记录</span>
-          <span className="page-count">
-            已录 {stats.recorded} / {corpusCount} 条
-          </span>
+          <span className="page-count">已录 {stats.recorded} 条</span>
         </h1>
         <div className="toolbar-actions">
           <button type="button" className="btn btn-dark" onClick={onContinueCollect}>
@@ -106,10 +102,7 @@ export const CollectorHistory: React.FC<CollectorHistoryProps> = ({
       <div className="metrics-grid">
         <div className="metric-card dark">
           <span className="metric-label">已录音频</span>
-          <span className="metric-value">
-            {stats.recorded}
-            <span style={{ fontSize: 20, fontWeight: 500, opacity: 0.7 }}> / {corpusCount}</span>
-          </span>
+          <span className="metric-value">{stats.recorded}</span>
           <span className="metric-sub">累计时长 {formatTime(stats.totalDuration)}</span>
         </div>
         <div className="metric-card">

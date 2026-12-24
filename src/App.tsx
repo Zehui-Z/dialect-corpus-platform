@@ -185,7 +185,6 @@ const CollectorApp: React.FC<{ token: string; onNotify: (msg: string) => void }>
       ) : (
         <CollectorHistory
           collector={collector}
-          corpusCount={corpus.length}
           recordings={recordings}
           onReRecord={(sentenceId) => {
             setFocusedSentenceId(sentenceId);
@@ -207,7 +206,6 @@ const CollectorApp: React.FC<{ token: string; onNotify: (msg: string) => void }>
 const AdminApp: React.FC<{ onNotify: (msg: string) => void }> = ({ onNotify }) => {
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [admin, setAdmin] = useState<AdminAccount | null>(null);
-  const [corpus, setCorpus] = useState<CorpusSentence[]>([]);
   const [collectors, setCollectors] = useState<CollectorProfile[]>([]);
   const [recordings, setRecordings] = useState<RecordingItem[]>([]);
   const [admins, setAdmins] = useState<AdminAccount[]>([]);
@@ -218,7 +216,6 @@ const AdminApp: React.FC<{ onNotify: (msg: string) => void }> = ({ onNotify }) =
     try {
       const data = await api.getAdminBootstrap();
       setAdmin(data.admin);
-      setCorpus(data.corpus);
       setCollectors(data.collectors);
       setRecordings(data.recordings);
       setAdmins(data.admins);
@@ -389,7 +386,6 @@ const AdminApp: React.FC<{ onNotify: (msg: string) => void }> = ({ onNotify }) =
         collectors={collectors}
         recordings={recordings}
         admins={admins}
-        corpus={corpus}
         onCreateCollector={handleCreateCollector}
         onUpdateCollector={handleUpdateCollector}
         onDeleteCollector={handleDeleteCollector}

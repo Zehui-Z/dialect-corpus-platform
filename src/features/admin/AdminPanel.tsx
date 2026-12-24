@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AdminAccount,
   CollectorProfile,
-  CorpusSentence,
   CreateAdminInput,
   CreateCollectorInput,
   REGIONS,
@@ -30,7 +29,6 @@ interface AdminPanelProps {
   collectors: CollectorProfile[];
   recordings: RecordingItem[];
   admins: AdminAccount[];
-  corpus: CorpusSentence[];
   onCreateCollector: (input: CreateCollectorInput) => Promise<CollectorProfile>;
   onUpdateCollector: (input: UpdateCollectorInput) => Promise<void>;
   onDeleteCollector: (id: string) => Promise<void>;
@@ -62,7 +60,6 @@ interface CollectorStatSummary {
   skipped: number;
   totalDurationSec: number;
   lastUpdatedAt: string | null;
-  progressPct: number;
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
@@ -71,7 +68,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   collectors,
   recordings,
   admins,
-  corpus,
   onCreateCollector,
   onUpdateCollector,
   onDeleteCollector,
@@ -195,9 +191,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         }
       }
 
-      const progressPct =
-        corpus.length > 0 ? Math.min(100, Math.round((recorded / corpus.length) * 100)) : 0;
-
       return {
         collector: col,
         recorded,
@@ -207,10 +200,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         skipped,
         totalDurationSec,
         lastUpdatedAt,
-        progressPct,
       };
     });
-  }, [collectors, corpus.length, recordings]);
+  }, [collectors, recordings]);
 
   const filteredCollectorStats = useMemo(() => {
     const q = collectorSearch.trim().toLowerCase();
@@ -701,12 +693,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <div className="collector-progress-block">
                       <div className="collector-progress-head">
                         <span>
-                          已录 <strong>{item.recorded}</strong> / {corpus.length} 条
+                          已录 <strong>{item.recorded}</strong> 条
                         </span>
                         <span>累计 {formatTime(item.totalDurationSec)}</span>
-                      </div>
-                      <div className="progress-track">
-                        <div className="progress-fill" style={{ width: `${item.progressPct}%` }} />
                       </div>
                     </div>
 
@@ -755,7 +744,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   {REGION_MAP[selectedCollectorStat.collector.region].name}
                 </span>
                 <span className="page-count">
-                  已录 {selectedCollectorStat.recorded}/{corpus.length} 条 · 累计{' '}
+                  已录 {selectedCollectorStat.recorded} 条 · 累计{' '}
                   {formatTime(selectedCollectorStat.totalDurationSec)}
                 </span>
               </div>
@@ -1015,7 +1004,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       </div>
 
                       <div style={{ fontSize: 15.5, color: 'var(--text-dim)' }}>
-                        已录 <strong>{item.recorded}</strong>/{corpus.length} · 合格 {item.approved}
+                        已录 <strong>{item.recorded}</strong> 条 · 合格 {item.approved}
                         {item.pending > 0 ? ` · 待审 ${item.pending}` : ''}
                       </div>
 
