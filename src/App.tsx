@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AdminAccount,
   CollectorProfile,
@@ -45,16 +45,21 @@ const CollectorApp: React.FC<{ token: string; onNotify: (msg: string) => void }>
   const [loading, setLoading] = useState(true);
   const [fatalError, setFatalError] = useState<string | null>(null);
   const [collector, setCollector] = useState<CollectorProfile | null>(null);
-  const [corpus, setCorpus] = useState<CorpusSentence[]>([]);
+  const [queue, setQueue] = useState<CorpusSentence[]>([]);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [recordings, setRecordings] = useState<RecordingItem[]>([]);
   const [activeTab, setActiveTab] = useState<'studio' | 'history'>('studio');
-  const [focusedSentenceId, setFocusedSentenceId] = useState<string | null>(null);
+  const [focusedSentence, setFocusedSentence] = useState<CorpusSentence | null>(null);
+
+  const fetchingMoreRef = useRef(false);
+  const queueExhaustedRef = useRef(false);
 
   const loadBootstrap = useCallback(async () => {
     try {
       const data = await api.getCollectorBootstrap(token);
       setCollector(data.collector);
-      setCorpus(data.corpus);
+      setQueue(data.queue);
+      queueExhaustedRef.current = data.queue.length === 0;
       setRecordings(data.recordings);
       setFatalError(null);
     } catch (err) {
@@ -69,6 +74,56 @@ const CollectorApp: React.FC<{ token: string; onNotify: (msg: string) => void }>
     document.body.classList.remove('desk');
     void loadBootstrap();
   }, [loadBootstrap]);
+
+  const recordedIdSet = useMemo(() => {
+    const set = new Set<string>();
+    for (const r of recordings) set.add(r.sentenceId);
+    return set;
+  }, [recordings]);
+
+  const remainingFreshCount = useMemo(
+    () => queue.filter((s) => !recordedIdSet.has(s.id)).length,
+    [queue, recordedIdSet]
+  );
+
+  // Silently prefetch next randomized batch before the local queue runs out
+  const fetchMoreQueue = useCallback(async () => {
+    if (!collector || fetchingMoreRef.current || queueExhaustedRef.current) return;
+    fetchingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      const excludeIds = queue.filter((s) => !recordedIdSet.has(s.id)).map((s) => s.id);
+      const nextItems = await api.getCollectorNextBatch(token, excludeIds, 20);
+      if (nextItems.length === 0) {
+        queueExhaustedRef.current = true;
+      } else {
+        setQueue((prev) => {
+          const existingIds = new Set(prev.map((s) => s.id));
+          const merged = [...prev];
+          for (const item of nextItems) {
+            if (!existingIds.has(item.id)) {
+              existingIds.add(item.id);
+              merged.push(item);
+            }
+          }
+          // Keep memory lean by trimming already-recorded entries from the front of the local queue
+          return merged.filter((s) => !recordedIdSet.has(s.id) || nextItems.some((n) => n.id === s.id));
+        });
+      }
+    } catch {
+      // Ignore transient prefetch errors; will retry on next sentence
+    } finally {
+      fetchingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [collector, queue, recordedIdSet, token]);
+
+  useEffect(() => {
+    if (!collector || loading) return;
+    if (remainingFreshCount <= 5) {
+      void fetchMoreQueue();
+    }
+  }, [collector, fetchMoreQueue, loading, remainingFreshCount]);
 
   // Real-time SSE for review decisions pushed from admin desk
   useEffect(() => {
@@ -128,6 +183,33 @@ const CollectorApp: React.FC<{ token: string; onNotify: (msg: string) => void }>
     setRecordings((prev) => upsertRecording(prev, saved));
   };
 
+  const handleReRecordSentence = async (sentenceId: string) => {
+    const inQueue = queue.find((s) => s.id === sentenceId);
+    if (inQueue) {
+      setFocusedSentence(inQueue);
+      setActiveTab('studio');
+      return;
+    }
+    try {
+      const fetched = await api.getCollectorSentence(token, sentenceId);
+      setFocusedSentence(fetched);
+      setActiveTab('studio');
+    } catch {
+      const rec = recordings.find((r) => r.sentenceId === sentenceId);
+      if (rec) {
+        setFocusedSentence({
+          id: rec.sentenceId,
+          order: 0,
+          category: '重新录制',
+          text: rec.sentenceText,
+        });
+        setActiveTab('studio');
+      } else {
+        onNotify('加载该条语料失败，请稍后重试');
+      }
+    }
+  };
+
   if (loading) {
     return (
       <div className="login-gate">
@@ -172,10 +254,11 @@ const CollectorApp: React.FC<{ token: string; onNotify: (msg: string) => void }>
       {activeTab === 'studio' ? (
         <CollectorStudio
           collector={collector}
-          corpus={corpus}
+          queue={queue}
+          loadingMore={loadingMore}
           userRecordings={recordings}
-          focusedSentenceId={focusedSentenceId}
-          onClearFocusedSentence={() => setFocusedSentenceId(null)}
+          focusedSentence={focusedSentence}
+          onClearFocusedSentence={() => setFocusedSentence(null)}
           onSubmitRecording={handleSubmitRecording}
           onSkipSentence={handleSkipSentence}
           onGoHistory={() => setActiveTab('history')}
@@ -186,11 +269,10 @@ const CollectorApp: React.FC<{ token: string; onNotify: (msg: string) => void }>
           collector={collector}
           recordings={recordings}
           onReRecord={(sentenceId) => {
-            setFocusedSentenceId(sentenceId);
-            setActiveTab('studio');
+            void handleReRecordSentence(sentenceId);
           }}
           onContinueCollect={() => {
-            setFocusedSentenceId(null);
+            setFocusedSentence(null);
             setActiveTab('studio');
           }}
         />

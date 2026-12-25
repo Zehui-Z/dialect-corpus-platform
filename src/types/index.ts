@@ -82,7 +82,7 @@ export interface RecordingItem {
 
 export interface AdminBootstrapData {
   admin: AdminAccount;
-  corpus: CorpusSentence[];
+  corpusTotal: number;
   collectors: CollectorProfile[];
   recordings: RecordingItem[];
   admins: AdminAccount[];
@@ -90,7 +90,8 @@ export interface AdminBootstrapData {
 
 export interface CollectorBootstrapData {
   collector: CollectorProfile;
-  corpus: CorpusSentence[];
+  queue: CorpusSentence[];
+  corpusTotal: number;
   recordings: RecordingItem[];
 }
 

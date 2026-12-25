@@ -3,6 +3,7 @@ import {
   AdminBootstrapData,
   CollectorBootstrapData,
   CollectorProfile,
+  CorpusSentence,
   CreateAdminInput,
   CreateCollectorInput,
   RecordingItem,
@@ -175,6 +176,31 @@ export const api = {
       `/api/collector/${encodeURIComponent(token)}/bootstrap`,
       { method: 'GET' }
     );
+  },
+
+  async getCollectorNextBatch(
+    token: string,
+    excludeIds: string[] = [],
+    limit = 20
+  ): Promise<CorpusSentence[]> {
+    const params = new URLSearchParams();
+    params.set('limit', String(limit));
+    if (excludeIds.length > 0) {
+      params.set('exclude', excludeIds.slice(-150).join(','));
+    }
+    const res = await requestJson<{ items: CorpusSentence[] }>(
+      `/api/collector/${encodeURIComponent(token)}/next?${params.toString()}`,
+      { method: 'GET' }
+    );
+    return res.items ?? [];
+  },
+
+  async getCollectorSentence(token: string, sentenceId: string): Promise<CorpusSentence> {
+    const res = await requestJson<{ sentence: CorpusSentence }>(
+      `/api/collector/${encodeURIComponent(token)}/sentences/${encodeURIComponent(sentenceId)}`,
+      { method: 'GET' }
+    );
+    return res.sentence;
   },
 
   async uploadCollectorRecording(params: {

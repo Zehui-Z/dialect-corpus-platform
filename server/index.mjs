@@ -11,9 +11,12 @@ import {
   createUrlToken,
   db,
   generateSeededPeaks,
+  getCorpusTotal,
+  getSentenceById,
   mapAdminRow,
   mapCollectorRow,
   mapRecordingRow,
+  pickRandomBatchForCollector,
   sanitizeSegment,
 } from './db.mjs';
 import {
@@ -99,11 +102,7 @@ function isSuperAdmin(admin) {
 }
 
 function buildAdminBootstrap(admin) {
-  const corpus = db
-    .prepare(
-      'SELECT id, sort_order AS "order", category, text, meaning FROM corpus_sentences ORDER BY sort_order ASC'
-    )
-    .all();
+  const corpusTotal = getCorpusTotal();
 
   const allowedRegions = admin.regions;
   const placeholders = allowedRegions.map(() => '?').join(',');
@@ -135,7 +134,7 @@ function buildAdminBootstrap(admin) {
 
   return {
     admin,
-    corpus,
+    corpusTotal,
     collectors,
     recordings,
     admins,
@@ -512,17 +511,58 @@ app.get('/api/collector/:token/bootstrap', (req, res) => {
     return res.status(403).json({ error: '该录制链接已停用，请联系管理员开启' });
   }
 
-  const corpus = db
-    .prepare(
-      'SELECT id, sort_order AS "order", category, text, meaning FROM corpus_sentences ORDER BY sort_order ASC'
-    )
-    .all();
   const recordings = db
     .prepare('SELECT * FROM recordings WHERE collector_id = ? ORDER BY updated_at DESC')
     .all(collector.id)
     .map(mapRecordingRow);
 
-  res.json({ collector, corpus, recordings });
+  const queue = pickRandomBatchForCollector({
+    collectorId: collector.id,
+    region: collector.region,
+    limit: 20,
+  });
+
+  res.json({
+    collector,
+    queue,
+    corpusTotal: getCorpusTotal(),
+    recordings,
+  });
+});
+
+app.get('/api/collector/:token/next', (req, res) => {
+  const collector = resolveCollectorByToken(req.params.token);
+  if (!collector || collector.status !== 'active') {
+    return res.status(403).json({ error: '录制链接无效或已停用' });
+  }
+  const limit = Math.max(1, Math.min(50, Number(req.query.limit) || 20));
+  const rawExclude = typeof req.query.exclude === 'string' ? req.query.exclude : '';
+  const excludeIds = rawExclude
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 200);
+
+  const items = pickRandomBatchForCollector({
+    collectorId: collector.id,
+    region: collector.region,
+    excludeIds,
+    limit,
+  });
+
+  res.json({ items });
+});
+
+app.get('/api/collector/:token/sentences/:sentenceId', (req, res) => {
+  const collector = resolveCollectorByToken(req.params.token);
+  if (!collector || collector.status !== 'active') {
+    return res.status(403).json({ error: '录制链接无效或已停用' });
+  }
+  const sentence = getSentenceById(req.params.sentenceId);
+  if (!sentence) {
+    return res.status(404).json({ error: '未找到对应的语料句子' });
+  }
+  res.json({ sentence });
 });
 
 app.get('/api/collector/:token/events', (req, res) => {

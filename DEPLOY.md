@@ -31,7 +31,7 @@ sudo INIT_ADMIN_PHONE=你的11位手机号 INIT_ADMIN_NAME=你的姓名 bash dep
 - 安装 Node.js 24
 - 安装依赖并构建生产版前端（生产版自动隐藏「模拟录音体验」，防止录制人误触上传假音频）
 - 以纯净模式（`SEED_DEMO=false`，无任何演示假录制人）启动后台服务并设置开机自启
-- 自动加载 [server/corpus/ML0001_首批50条.txt](server/corpus/ML0001_首批50条.txt) 全部 50 条语料
+- 自动加载 `server/corpus/ML0001-ML2000_10万条.csv` 全部 10 万条语料（自动随机按片区补全分发）
 
 检查是否运行成功：
 ```bash

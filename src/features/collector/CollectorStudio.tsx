@@ -5,9 +5,10 @@ import { LockIcon, MicIcon, PauseIcon, PlayIcon, RotateCcwIcon, StarIcon } from 
 
 interface CollectorStudioProps {
   collector: CollectorProfile;
-  corpus: CorpusSentence[];
+  queue: CorpusSentence[];
+  loadingMore: boolean;
   userRecordings: RecordingItem[];
-  focusedSentenceId: string | null;
+  focusedSentence: CorpusSentence | null;
   onClearFocusedSentence: () => void;
   onSubmitRecording: (sentence: CorpusSentence, blob: Blob, durationSec: number) => Promise<void>;
   onSkipSentence: (sentence: CorpusSentence) => Promise<void>;
@@ -21,9 +22,10 @@ const IDLE_LEVELS = [12, 24, 34, 20, 14];
 
 export const CollectorStudio: React.FC<CollectorStudioProps> = ({
   collector,
-  corpus,
+  queue,
+  loadingMore,
   userRecordings,
-  focusedSentenceId,
+  focusedSentence,
   onClearFocusedSentence,
   onSubmitRecording,
   onSkipSentence,
@@ -46,31 +48,21 @@ export const CollectorStudio: React.FC<CollectorStudioProps> = ({
   );
 
   // Pin current sentence while recording / just auto-saved so user can replay or re-record before clicking "下一条"
-  const [pinnedSentenceId, setPinnedSentenceId] = useState<string | null>(null);
+  const [pinnedSentence, setPinnedSentence] = useState<CorpusSentence | null>(null);
 
   useEffect(() => {
-    if (focusedSentenceId) {
-      setPinnedSentenceId(null);
+    if (focusedSentence) {
+      setPinnedSentence(null);
     }
-  }, [focusedSentenceId]);
+  }, [focusedSentence]);
 
   const currentSentence = useMemo<CorpusSentence | null>(() => {
-    if (pinnedSentenceId) {
-      const pinned = corpus.find((s) => s.id === pinnedSentenceId);
-      if (pinned) return pinned;
-    }
-    if (focusedSentenceId) {
-      const found = corpus.find((s) => s.id === focusedSentenceId);
-      if (found) return found;
-    }
-    const nextFresh = corpus.find((s) => !recordingMap.has(s.id));
+    if (pinnedSentence) return pinnedSentence;
+    if (focusedSentence) return focusedSentence;
+    const nextFresh = queue.find((s) => !recordingMap.has(s.id));
     if (nextFresh) return nextFresh;
-    if (rejectedList.length > 0) {
-      const firstRejected = corpus.find((s) => s.id === rejectedList[0].sentenceId);
-      if (firstRejected) return firstRejected;
-    }
     return null;
-  }, [corpus, focusedSentenceId, pinnedSentenceId, recordingMap, rejectedList]);
+  }, [focusedSentence, pinnedSentence, queue, recordingMap]);
 
   const existingRecord = currentSentence ? recordingMap.get(currentSentence.id) : undefined;
   const isRedo = existingRecord?.status === 'rejected';
@@ -163,7 +155,7 @@ export const CollectorStudio: React.FC<CollectorStudioProps> = ({
 
   const finalizeAndAutoSave = useCallback(
     async (sentence: CorpusSentence, blob: Blob, durationSec: number, previewUrl: string) => {
-      setPinnedSentenceId(sentence.id);
+      setPinnedSentence(sentence);
       setSavedUrl((prev) => {
         if (prev && prev !== previewUrl) URL.revokeObjectURL(prev);
         return previewUrl;
@@ -195,7 +187,7 @@ export const CollectorStudio: React.FC<CollectorStudioProps> = ({
     if (!currentSentence) return;
     stopPlayback();
     setMicError(null);
-    setPinnedSentenceId(currentSentence.id);
+    setPinnedSentence(currentSentence);
     simulatedModeRef.current = true;
     startTimeRef.current = performance.now();
     setElapsedSec(0);
@@ -239,7 +231,7 @@ export const CollectorStudio: React.FC<CollectorStudioProps> = ({
       mediaRecorderRef.current = recorder;
 
       const recordingSentence = currentSentence;
-      setPinnedSentenceId(recordingSentence.id);
+      setPinnedSentence(recordingSentence);
 
       recorder.ondataavailable = (ev) => {
         if (ev.data.size > 0) chunksRef.current.push(ev.data);
@@ -364,27 +356,27 @@ export const CollectorStudio: React.FC<CollectorStudioProps> = ({
   const handleNextSentence = useCallback(() => {
     if (isSaving) return;
     stopPlayback();
-    if (currentSentence && focusedSentenceId === currentSentence.id) {
+    if (currentSentence && focusedSentence?.id === currentSentence.id) {
       onClearFocusedSentence();
     }
-    setPinnedSentenceId(null);
+    setPinnedSentence(null);
     resetLocalState();
-  }, [currentSentence, focusedSentenceId, isSaving, onClearFocusedSentence, resetLocalState, stopPlayback]);
+  }, [currentSentence, focusedSentence?.id, isSaving, onClearFocusedSentence, resetLocalState, stopPlayback]);
 
   const handleSkip = useCallback(async () => {
     if (!currentSentence || phase === 'recording') return;
     try {
       await onSkipSentence(currentSentence);
-      if (focusedSentenceId === currentSentence.id) {
+      if (focusedSentence?.id === currentSentence.id) {
         onClearFocusedSentence();
       }
-      setPinnedSentenceId(null);
+      setPinnedSentence(null);
       resetLocalState();
       onNotify(`已跳过 ${currentSentence.id}，后续可在录音记录中补录`);
     } catch (err) {
       onNotify(err instanceof Error ? err.message : '跳过失败，请重试');
     }
-  }, [currentSentence, focusedSentenceId, onClearFocusedSentence, onNotify, onSkipSentence, phase, resetLocalState]);
+  }, [currentSentence, focusedSentence?.id, onClearFocusedSentence, onNotify, onSkipSentence, phase, resetLocalState]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -438,17 +430,23 @@ export const CollectorStudio: React.FC<CollectorStudioProps> = ({
               <div className="halo" />
               <h1 className="prompt-title">
                 <span className="prompt-line">
-                  <span className="prompt-line-inner">当前语料已全部完成</span>
+                  <span className="prompt-line-inner">
+                    {loadingMore ? '正在抽取下一批语料…' : '当前语料已全部完成'}
+                  </span>
                 </span>
               </h1>
-              <p className="studio-subhint">
-                感谢你的录制！你可以在「录音记录」中查看审核进度或补录跳过的条目。
-              </p>
-              <div className="studio-actions">
-                <button type="button" className="btn btn-dark" onClick={onGoHistory}>
-                  查看录音记录 →
-                </button>
-              </div>
+              {!loadingMore && (
+                <>
+                  <p className="studio-subhint">
+                    感谢你的录制！你可以在「录音记录」中查看审核进度、重录退回条目或补录跳过的条目。
+                  </p>
+                  <div className="studio-actions">
+                    <button type="button" className="btn btn-dark" onClick={onGoHistory}>
+                      查看录音记录 →
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           ) : (
             <>
@@ -462,9 +460,7 @@ export const CollectorStudio: React.FC<CollectorStudioProps> = ({
                 <span>{currentSentence.category}</span>
                 <span className="sep">/</span>
                 <span>
-                  {isRedo
-                    ? `退回重录 · ${currentSentence.id}`
-                    : `第 ${String(currentSentence.order).padStart(3, '0')} 条`}
+                  {isRedo ? `退回重录 · ${currentSentence.id}` : currentSentence.id}
                 </span>
               </div>
 
