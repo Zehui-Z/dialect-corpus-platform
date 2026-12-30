@@ -7,8 +7,8 @@ import { DatabaseSync } from 'node:sqlite';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export const DATA_DIR = path.join(__dirname, 'data');
-export const STORAGE_DIR = path.join(__dirname, 'storage');
+export const DATA_DIR = process.env.DIALECT_DATA || path.join(__dirname, 'data');
+export const STORAGE_DIR = process.env.DIALECT_STORAGE || path.join(__dirname, 'storage');
 export const CORPUS_DIR = path.join(__dirname, 'corpus');
 export const DB_PATH = path.join(DATA_DIR, 'dialect.db');
 
@@ -561,3 +561,4 @@ export function mapRecordingRow(row) {
     reviewedAt: row.reviewed_at ?? undefined,
   };
 }
+

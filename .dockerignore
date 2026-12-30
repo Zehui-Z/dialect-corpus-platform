@@ -1,0 +1,8 @@
+*
+!dist/
+!server/
+!package.json
+!serve.mjs
+!code.mjs
+!dist/**
+!server/**

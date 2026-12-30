@@ -1,0 +1,40 @@
+name: miluo
+services:
+  app:
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      PUBLIC_ORIGIN: "https://${DOMAIN:?Set DOMAIN}"
+      INIT_ADMIN_PHONE: "${INIT_ADMIN_PHONE:?Set INIT_ADMIN_PHONE}"
+      MILUO_CONTAINER: "1"
+      DIALECT_DATA: /persist/data
+      DIALECT_STORAGE: /persist/storage
+    volumes:
+      - recordings:/persist
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3001/api/mode').then(r=>r.json()).then(m=>process.exit(m.deployed?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 45s
+      retries: 5
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      DOMAIN: "${DOMAIN:?Set DOMAIN}"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+volumes:
+  recordings:
+    name: miluo_recordings
+  certificates:
+  caddy_config:

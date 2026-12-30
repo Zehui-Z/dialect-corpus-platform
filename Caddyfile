@@ -1,0 +1,14 @@
+{$DOMAIN} {
+    redir / /admin 302
+    encode gzip
+    request_body {
+        max_size 27MB
+    }
+    @public path /s/* /assets/* /api/shared/* /admin /admin/ /api/mode /api/auth/entry /api/auth/login /api/auth/send-code /api/auth/logout /api/admin/pools /api/admin/pools/* /api/admin/profile /api/admin/session /api/auth/pin /api/admin/contractors /api/admin/admins /api/admin/admins/*
+    handle @public {
+        reverse_proxy app:3001
+    }
+    handle {
+        respond 404
+    }
+}
